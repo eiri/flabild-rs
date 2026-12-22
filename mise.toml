@@ -6,7 +6,7 @@ hk = "2.18.0"
 english_file = 'english.txt'
 weights_file = 'src/data/weights.cbor'
 
-[tasks.default]
+[tasks.cli]
 description = "Run the CLI"
 usage = '''
 flag "-n --number <number>" help="Number of words to generate" default="2"
