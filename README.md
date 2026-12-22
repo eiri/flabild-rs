@@ -33,6 +33,13 @@ ousnessisobberandisopht
 rograchitencele
 ```
 
+Use `-j` or `--json` for a JSON array.
+
+```bash
+$ flabild --json -n 3
+["cachs","sper","canung"]
+```
+
 ## Dev tools
 
 Trying to use [mise-en-place](https://mise.jdx.dev) and [hk](https://hk.jdx.dev) for this project.
