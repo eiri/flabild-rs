@@ -1,7 +1,6 @@
 [tools]
-pkl = "latest"
 rust = "latest"
-hk = "latest"
+hk = "2.18.0"
 
 [vars]
 english_file = 'english.txt'
