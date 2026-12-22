@@ -73,29 +73,11 @@
 //! }
 //! ```
 //!
-//! ### Using `try_new` for Fallible Initialization
-//!
-//! ```rust
-//! use flabild::Chooser;
-//!
-//! // Use try_new if you want to handle initialization errors
-//! match Chooser::try_new() {
-//!     Ok(chooser) => {
-//!         let word = chooser.word().unwrap();
-//!         println!("Generated: {}", word);
-//!     }
-//!     Err(e) => {
-//!         eprintln!("Failed to initialize chooser: {}", e);
-//!     }
-//! }
-//! ```
-//!
 //! ### Reusing the Generator
 //!
 //! ```rust
 //! use flabild::Chooser;
 //!
-//! // Create once and reuse - more efficient than creating multiple times
 //! let chooser = Chooser::new();
 //!
 //! let words: Vec<String> = (0..100)
@@ -106,6 +88,7 @@
 //! ```
 
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result, anyhow};
 use weighted_rand::builder::*;
@@ -146,6 +129,11 @@ pub type Weights = [u32; ALPHABET_SIZE];
 /// to follow that pair.
 pub type Choices = HashMap<Pair, Weights>;
 
+// Decode once and share the weights across independent iterators.
+static CHOICES: LazyLock<Choices> = LazyLock::new(|| {
+    ciborium::from_reader(WEIGHTS).expect("Failed to deserialize character pair weights")
+});
+
 /// A fake words generator using Markov chains.
 ///
 /// `Chooser` generates pronounceable pseudo-words by modeling character transition
@@ -168,7 +156,7 @@ pub type Choices = HashMap<Pair, Weights>;
 /// ```
 #[derive(Debug)]
 pub struct Chooser {
-    choices: Choices,
+    choices: &'static Choices,
 }
 
 impl Default for Chooser {
@@ -178,18 +166,11 @@ impl Default for Chooser {
 }
 
 impl Chooser {
-    /// Creates a `Chooser` from embedded weights.
-    ///
-    /// This is the standard way to create a `Chooser`. It loads pre-computed probability
-    /// weights from data embedded in the binary at compile time.
+    /// Creates a chooser sharing the embedded weights.
     ///
     /// # Panics
     ///
-    /// Panics if the embedded weights data is corrupted or cannot be deserialized.
-    /// This should only happen if the binary has been corrupted or if there's a version
-    /// mismatch between the weights data format and the deserialization code.
-    ///
-    /// If you need to handle initialization errors gracefully, use [`try_new`](Self::try_new) instead.
+    /// Panics if the embedded weights cannot be decoded.
     ///
     /// # Examples
     ///
@@ -200,39 +181,7 @@ impl Chooser {
     /// // Ready to generate words
     /// ```
     pub fn new() -> Chooser {
-        Self::try_new().expect("Failed to initialize Chooser")
-    }
-
-    /// Attempts to create a `Chooser` from embedded weights.
-    ///
-    /// This is the fallible version of [`new`](Self::new). Use this if you want to handle
-    /// initialization errors instead of panicking.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    /// - The embedded weights data is corrupted
-    /// - The decoded data doesn't match the expected weight structure
-    /// - There's a deserialization failure for any other reason
-    ///
-    /// # Examples
-    ///
-    /// ```rust
-    /// use flabild::Chooser;
-    ///
-    /// match Chooser::try_new() {
-    ///     Ok(chooser) => {
-    ///         println!("Chooser initialized successfully");
-    ///     }
-    ///     Err(e) => {
-    ///         eprintln!("Failed to initialize: {}", e);
-    ///     }
-    /// }
-    /// ```
-    pub fn try_new() -> Result<Self> {
-        let choices: Choices = ciborium::from_reader(WEIGHTS)
-            .context("Failed to deserialize character pair weights")?;
-        Ok(Chooser { choices })
+        Self { choices: &CHOICES }
     }
 
     /// Generates a random fake word.
@@ -342,9 +291,8 @@ mod tests {
     #[test]
     fn test_iterator_errors() {
         // Missing weights force every attempt to fail.
-        let mut chooser = Chooser {
-            choices: Choices::new(),
-        };
+        static EMPTY: LazyLock<Choices> = LazyLock::new(Choices::new);
+        let mut chooser = Chooser { choices: &EMPTY };
 
         assert!(chooser.next().unwrap().is_err());
         assert!(chooser.next().unwrap().is_err());
@@ -363,10 +311,10 @@ mod tests {
     }
 
     #[test]
-    fn test_new_equals_default() {
+    fn test_shared_weights() {
         let chooser1 = Chooser::new();
         let chooser2 = Chooser::default();
-        assert_eq!(chooser1.choices.len(), chooser2.choices.len());
+        assert!(std::ptr::eq(chooser1.choices, chooser2.choices));
     }
 
     #[test]
