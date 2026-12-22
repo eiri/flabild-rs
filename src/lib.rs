@@ -213,7 +213,7 @@ impl Chooser {
     ///
     /// Returns an error if:
     /// - The embedded weights data is corrupted
-    /// - The data format doesn't match what `serde_cbor` expects
+    /// - The decoded data doesn't match the expected weight structure
     /// - There's a deserialization failure for any other reason
     ///
     /// # Examples
@@ -231,7 +231,7 @@ impl Chooser {
     /// }
     /// ```
     pub fn try_new() -> Result<Self> {
-        let choices: Choices = serde_cbor::from_slice(WEIGHTS)
+        let choices: Choices = ciborium::from_reader(WEIGHTS)
             .context("Failed to deserialize character pair weights")?;
         Ok(Chooser { choices })
     }

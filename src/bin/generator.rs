@@ -90,10 +90,11 @@ fn map_words(words: &str) -> Result<Choices> {
 }
 
 fn store_map(config: &Config, choices: &Choices) -> Result<()> {
-    let path = &config.out_path;
+    // Finish encoding before overwriting existing weights.
+    let mut bytes = Vec::new();
+    ciborium::into_writer(choices, &mut bytes)?;
 
-    let bytes = serde_cbor::to_vec(choices)?;
-    fs::write(path, bytes)?;
+    fs::write(&config.out_path, bytes)?;
 
     Ok(())
 }
