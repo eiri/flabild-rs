@@ -49,11 +49,10 @@
 //!
 //! let chooser = Chooser::new();
 //!
-//! // Generate 10 fake words
-//! for i in 1..=10 {
-//!     match chooser.word() {
-//!         Ok(word) => println!("{}. {}", i, word),
-//!         Err(e) => eprintln!("Error generating word {}: {}", i, e),
+//! for result in chooser.take(10) {
+//!     match result {
+//!         Ok(word) => println!("{word}"),
+//!         Err(e) => eprintln!("Error generating word: {e}"),
 //!     }
 //! }
 //! ```
@@ -282,9 +281,7 @@ impl Chooser {
     /// use flabild::Chooser;
     ///
     /// let chooser = Chooser::new();
-    /// let words: Result<Vec<String>, _> = (0..10)
-    ///     .map(|_| chooser.word())
-    ///     .collect();
+    /// let words: Result<Vec<String>, _> = chooser.take(10).collect();
     ///
     /// match words {
     ///     Ok(words) => println!("Generated {} words", words.len()),
@@ -321,9 +318,37 @@ impl Chooser {
     }
 }
 
+/// Generates words indefinitely, continuing after errors.
+/// Use `take(n)` to limit attempts.
+impl Iterator for Chooser {
+    type Item = Result<String>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        Some(self.word())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_iterator_batch() {
+        let words = Chooser::new().take(3).collect::<Result<Vec<_>>>().unwrap();
+        assert_eq!(words.len(), 3);
+        assert!(words.iter().all(|word| !word.is_empty()));
+    }
+
+    #[test]
+    fn test_iterator_errors() {
+        // Missing weights force every attempt to fail.
+        let mut chooser = Chooser {
+            choices: Choices::new(),
+        };
+
+        assert!(chooser.next().unwrap().is_err());
+        assert!(chooser.next().unwrap().is_err());
+    }
 
     #[test]
     fn test_chooser_new() {

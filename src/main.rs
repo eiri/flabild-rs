@@ -15,8 +15,8 @@ fn main() {
 
     let chooser = Chooser::new();
 
-    for _ in 0..args.number {
-        match chooser.word() {
+    for result in chooser.take(usize::from(args.number)) {
+        match result {
             Ok(word) => println!("{}", word),
             Err(e) => {
                 eprintln!("error: {}", e);
