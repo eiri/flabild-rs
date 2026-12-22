@@ -18,14 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
       - name: Install mise
-        uses: jdx/mise-action@v3
+        uses: jdx/mise-action@v5.6.2
         with:
           cache_key: "mise-{{platform}}-{{version}}-{{file_hash}}"
-          version: "2026.2.11"
+          version: "2026.12.15"
       - name: Cache Rust dependencies
-        uses: actions/cache@v5
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ~/.cargo/bin/
@@ -45,14 +45,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
       - name: Install mise
-        uses: jdx/mise-action@v3
+        uses: jdx/mise-action@v5.6.2
         with:
           cache_key: "mise-{{platform}}-{{version}}-{{file_hash}}"
-          version: "2026.2.11"
+          version: "2026.12.15"
       - name: Cache Rust dependencies
-        uses: actions/cache@v5
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ~/.cargo/bin/
@@ -72,14 +72,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
       - name: Install mise
-        uses: jdx/mise-action@v3
+        uses: jdx/mise-action@v5.6.2
         with:
           cache_key: "mise-{{platform}}-{{version}}-{{file_hash}}"
-          version: "2026.2.11"
+          version: "2026.12.15"
       - name: Cache Rust dependencies
-        uses: actions/cache@v5
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ~/.cargo/bin/

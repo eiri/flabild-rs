@@ -24,40 +24,27 @@ jobs:
     steps:
       - name: Create release pull request or release
         id: release
-        uses: googleapis/release-please-action@v5
+        uses: googleapis/release-please-action@v5.0.4
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
       - name: Checkout release tag
         if: steps.release.outputs.release_created == 'true'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ steps.release.outputs.tag_name }}
+          persist-credentials: false
       - name: Install mise
         if: steps.release.outputs.release_created == 'true'
-        uses: jdx/mise-action@v3
+        uses: jdx/mise-action@v5.6.2
         with:
-          cache_key: "mise-{{platform}}-{{version}}-{{file_hash}}"
-          version: "2026.2.11"
-      - name: Cache Rust dependencies
-        if: steps.release.outputs.release_created == 'true'
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-release-
+          cache: false
+          version: "2026.12.15"
       - name: Build release binary
         if: steps.release.outputs.release_created == 'true'
         run: cargo build --release --locked --bin flabild
       - name: Upload release assets
         if: steps.release.outputs.release_created == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.release.outputs.tag_name }}
-          files: target/release/flabild
-          fail_on_unmatched_files: true
-          token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.release.outputs.tag_name }}
+        run: gh release upload "$TAG_NAME" target/release/flabild --clobber
