@@ -16,19 +16,6 @@
 //! - **Pronounceable output**: Generates words that look and sound like real words
 //! - **Thread-safe**: `Chooser` implements `Send` and `Sync`
 //!
-//! ## Quick Start
-//!
-//! ```rust
-//! use flabild::Chooser;
-//!
-//! // Create a generator
-//! let chooser = Chooser::new();
-//!
-//! // Generate a fake word
-//! let word = chooser.word().expect("Failed to generate word");
-//! println!("Generated word: {}", word);
-//! ```
-//!
 //! ## Examples
 //!
 //! ### Basic Usage
@@ -36,10 +23,9 @@
 //! ```rust
 //! use flabild::Chooser;
 //!
-//! let chooser = Chooser::new();
-//! let word = chooser.word().unwrap();
-//! assert!(!word.is_empty());
-//! println!("Random fake word: {}", word);
+//! let word = Chooser::new().word()?;
+//! println!("{word}");
+//! # Ok::<(), anyhow::Error>(())
 //! ```
 //!
 //! ### Generating Multiple Words
@@ -47,44 +33,10 @@
 //! ```rust
 //! use flabild::Chooser;
 //!
-//! let chooser = Chooser::new();
-//!
-//! for result in chooser.take(10) {
-//!     match result {
-//!         Ok(word) => println!("{word}"),
-//!         Err(e) => eprintln!("Error generating word: {e}"),
-//!     }
+//! for word in Chooser::new().take(10) {
+//!     println!("{}", word?);
 //! }
-//! ```
-//!
-//! ### Error Handling
-//!
-//! ```rust
-//! use flabild::Chooser;
-//!
-//! let chooser = Chooser::new();
-//!
-//! match chooser.word() {
-//!     Ok(word) => println!("Generated: {}", word),
-//!     Err(e) => {
-//!         // Handle errors (missing weights or exceeded max length)
-//!         eprintln!("Word generation failed: {}", e);
-//!     }
-//! }
-//! ```
-//!
-//! ### Reusing the Generator
-//!
-//! ```rust
-//! use flabild::Chooser;
-//!
-//! let chooser = Chooser::new();
-//!
-//! let words: Vec<String> = (0..100)
-//!     .filter_map(|_| chooser.word().ok())
-//!     .collect();
-//!
-//! println!("Generated {} words", words.len());
+//! # Ok::<(), anyhow::Error>(())
 //! ```
 
 use std::collections::HashMap;
@@ -144,16 +96,6 @@ static CHOICES: LazyLock<Choices> = LazyLock::new(|| {
 ///
 /// `Chooser` is both `Send` and `Sync`, making it safe to share across threads.
 /// The internal `HashMap` is read-only after initialization.
-///
-/// # Examples
-///
-/// ```rust
-/// use flabild::Chooser;
-///
-/// let chooser = Chooser::new();
-/// let word = chooser.word().expect("Failed to generate word");
-/// println!("Generated: {}", word);
-/// ```
 #[derive(Debug)]
 pub struct Chooser {
     choices: &'static Choices,
@@ -171,15 +113,6 @@ impl Chooser {
     /// # Panics
     ///
     /// Panics if the embedded weights cannot be decoded.
-    ///
-    /// # Examples
-    ///
-    /// ```rust
-    /// use flabild::Chooser;
-    ///
-    /// let chooser = Chooser::new();
-    /// // Ready to generate words
-    /// ```
     pub fn new() -> Chooser {
         Self { choices: &CHOICES }
     }
@@ -197,47 +130,6 @@ impl Chooser {
     ///   (indicates corrupted or incomplete training data)
     /// - Generation exceeds the maximum word length of 80 characters
     ///   (should be extremely rare with properly trained weights)
-    ///
-    /// # Examples
-    ///
-    /// ## Basic generation
-    ///
-    /// ```rust
-    /// use flabild::Chooser;
-    ///
-    /// let chooser = Chooser::new();
-    /// let word = chooser.word()?;
-    /// println!("Generated: {}", word);
-    /// # Ok::<(), anyhow::Error>(())
-    /// ```
-    ///
-    /// ## Handling errors
-    ///
-    /// ```rust
-    /// use flabild::Chooser;
-    ///
-    /// let chooser = Chooser::new();
-    ///
-    /// match chooser.word() {
-    ///     Ok(word) => println!("Success: {}", word),
-    ///     Err(e) => eprintln!("Generation failed: {}", e),
-    /// }
-    /// ```
-    ///
-    /// ## Batch generation
-    ///
-    /// ```rust
-    /// use flabild::Chooser;
-    ///
-    /// let chooser = Chooser::new();
-    /// let words: Result<Vec<String>, _> = chooser.take(10).collect();
-    ///
-    /// match words {
-    ///     Ok(words) => println!("Generated {} words", words.len()),
-    ///     Err(e) => eprintln!("Error: {}", e),
-    /// }
-    /// # Ok::<(), anyhow::Error>(())
-    /// ```
     pub fn word(&self) -> Result<String> {
         const MAX_WORD_LENGTH: usize = 80; // Should be long enough
 
